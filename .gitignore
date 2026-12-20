@@ -1,0 +1,31 @@
+# Dependencies & Build
+node_modules/
+dist/
+dist-dev/
+dist-ssr/
+*.local
+
+# Tests & Coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+*.tsbuildinfo
+
+# Multi-agent metadata
+.agents/
+
+# Mobile native build outputs
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+ios/DerivedData/
+ios/App/build/
+ios/App/Pods/
+
+# Editor / OS
+.DS_Store
+*.log
+npm-debug.log*
