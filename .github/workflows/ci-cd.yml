@@ -21,17 +21,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout main (PROD)
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: prod-src
-
-      - name: Checkout dev (DEV)
-        uses: actions/checkout@v4
-        with:
-          ref: dev
-          path: dev-src
+      - name: Clone main (PROD) & dev (DEV) with SHA-256 support
+        run: |
+          git clone --depth=1 --branch main "https://github.com/${{ github.repository }}.git" prod-src
+          git clone --depth=1 --branch dev "https://github.com/${{ github.repository }}.git" dev-src
 
       - uses: actions/setup-node@v4
         with:
