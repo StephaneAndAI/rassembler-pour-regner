@@ -3,7 +3,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const base = process.env.VITE_BASE_PATH || '/';
+const isDevEnv = process.env.VITE_APP_ENV === 'dev';
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -20,11 +24,13 @@ export default defineConfig({
         'icons/apple-touch-icon.png',
       ],
       manifest: {
-        id: '/',
-        scope: '/',
+        id: base,
+        scope: base,
         dir: 'ltr',
-        name: 'Rassembler pour Régner — Simulation Politique 2027',
-        short_name: 'Rassembler',
+        name: isDevEnv
+          ? 'Rassembler pour Régner (DEV / TEST)'
+          : 'Rassembler pour Régner — Simulation Politique 2027',
+        short_name: isDevEnv ? 'Rassembler DEV' : 'Rassembler',
         description:
           'Jeu de stratégie et de simulation politique française : campagne présidentielle 2027 et quinquennat 2027–2032.',
         categories: ['games', 'strategy', 'simulation'],
@@ -33,22 +39,22 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'any',
         lang: 'fr',
-        start_url: '/',
+        start_url: base,
         icons: [
           {
-            src: '/icons/icon-192.png',
+            src: `${base}icons/icon-192.png`,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.png',
+            src: `${base}icons/icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-maskable-512.png',
+            src: `${base}icons/icon-maskable-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -57,7 +63,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         ignoreURLParametersMatching: [/^seed$/, /^utm_/, /^fbclid$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,

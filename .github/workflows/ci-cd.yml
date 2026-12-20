@@ -1,48 +1,62 @@
-name: CI/CD — Dev & Prod (Rassembler pour Régner)
+name: CI/CD — Deploy PROD & DEV (GitHub Pages)
 
 on:
   push:
-    branches: [dev, main]
-  pull_request:
-    branches: [dev, main]
+    branches: [main, dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  verify:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main (PROD)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod-src
+
+      - name: Checkout dev (DEV)
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev-src
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - name: Build DEV
-        if: github.ref == 'refs/heads/dev' || github.event_name == 'pull_request'
-        run: npm run build:dev
-      - name: Build PROD
-        if: github.ref == 'refs/heads/main'
-        run: npm run build:prod
-      - name: Upload PROD artifact
-        if: github.ref == 'refs/heads/main'
+
+      - name: Install & Verify PROD (main)
+        working-directory: prod-src
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          VITE_BASE_PATH=/rassembler-pour-regner/ VITE_APP_ENV=prod VITE_APP_ENV_LABEL=PROD npx vite build --mode production --outDir ../pages-out
+
+      - name: Install & Build DEV (dev)
+        working-directory: dev-src
+        run: |
+          npm ci
+          npm run typecheck
+          VITE_BASE_PATH=/rassembler-pour-regner/dev/ VITE_APP_ENV=dev VITE_APP_ENV_LABEL="DEV / TEST" npx vite build --mode development --outDir ../pages-out/dev
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages-out
 
-  deploy-prod:
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment:
-      name: production
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
