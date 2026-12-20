@@ -1,4 +1,4 @@
-name: CI/CD — Deploy PROD & DEV (GitHub Pages)
+name: CI/CD — Deploy PROD & DEV (gh-pages)
 
 on:
   push:
@@ -6,31 +6,26 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: gh-pages-deploy
   cancel-in-progress: false
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Clone main (PROD) & dev (DEV) with SHA-256 support
+      - name: Clone main (PROD) & dev (DEV)
         run: |
-          git clone --depth=1 --branch main "https://github.com/${{ github.repository }}.git" prod-src
-          git clone --depth=1 --branch dev "https://github.com/${{ github.repository }}.git" dev-src
+          git clone --depth=1 --branch main "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prod-src
+          git clone --depth=1 --branch dev "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dev-src
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install & Verify PROD (main)
+      - name: Install, Verify & Build PROD (main -> /)
         working-directory: prod-src
         run: |
           npm ci
@@ -38,18 +33,21 @@ jobs:
           npm test
           VITE_BASE_PATH=/rassembler-pour-regner/ VITE_APP_ENV=prod VITE_APP_ENV_LABEL=PROD npx vite build --mode production --outDir ../pages-out
 
-      - name: Install & Build DEV (dev)
+      - name: Install & Build DEV (dev -> /dev/)
         working-directory: dev-src
         run: |
           npm ci
           npm run typecheck
           VITE_BASE_PATH=/rassembler-pour-regner/dev/ VITE_APP_ENV=dev VITE_APP_ENV_LABEL="DEV / TEST" npx vite build --mode development --outDir ../pages-out/dev
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: pages-out
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish to gh-pages branch
+        run: |
+          touch pages-out/.nojekyll
+          cd pages-out
+          git init --object-format=sha256 -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: PROD (/) and DEV (/dev/)"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push -f origin gh-pages
